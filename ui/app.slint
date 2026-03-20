@@ -1,0 +1,1577 @@
+// ============================================================================
+// Modern Desktop UI - Built with Slint
+// A stunning dark-themed dashboard application
+// ============================================================================
+
+// ── Color Palette ───────────────────────────────────────────────────────────
+global Theme {
+    // Dark theme colors
+    out property <color> bg-primary: #0f0f13;
+    out property <color> bg-secondary: #1a1a24;
+    out property <color> bg-card: #22222e;
+    out property <color> bg-card-hover: #2a2a38;
+    out property <color> bg-input: #2a2a38;
+    out property <color> bg-sidebar: #14141c;
+
+    // Accent colors
+    out property <color> accent-primary: #6c5ce7;
+    out property <color> accent-secondary: #a29bfe;
+    out property <color> accent-gradient-start: #6c5ce7;
+    out property <color> accent-gradient-end: #a29bfe;
+    out property <color> accent-success: #00cec9;
+    out property <color> accent-warning: #fdcb6e;
+    out property <color> accent-danger: #ff7675;
+    out property <color> accent-info: #74b9ff;
+
+    // Text colors
+    out property <color> text-primary: #f0f0f5;
+    out property <color> text-secondary: #8b8b9e;
+    out property <color> text-muted: #5a5a72;
+
+    // Border & Shadow
+    out property <color> border-color: #2d2d3d;
+    out property <color> border-active: #6c5ce7;
+
+    // Spacing
+    out property <length> spacing-xs: 4px;
+    out property <length> spacing-sm: 8px;
+    out property <length> spacing-md: 16px;
+    out property <length> spacing-lg: 24px;
+    out property <length> spacing-xl: 32px;
+    out property <length> spacing-2xl: 48px;
+
+    // Border radius
+    out property <length> radius-sm: 8px;
+    out property <length> radius-md: 12px;
+    out property <length> radius-lg: 16px;
+    out property <length> radius-xl: 20px;
+}
+
+// ── Navigation State ────────────────────────────────────────────────────────
+global Navigation {
+    in-out property <int> active-page: 0;
+}
+
+// ── Sidebar Nav Item ────────────────────────────────────────────────────────
+component SidebarItem inherits Rectangle {
+    in property <string> label;
+    in property <string> icon-text;
+    in property <bool> is-active;
+    in property <int> page-index;
+
+    callback clicked();
+
+    height: 48px;
+    width: 100%;
+
+    background: is-active ? Theme.accent-primary.with-alpha(0.15) : transparent;
+    border-radius: Theme.radius-sm;
+
+    animate background { duration: 200ms; easing: ease-in-out; }
+
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 12px;
+        alignment: start;
+
+        // Icon
+        Rectangle {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: is-active ? Theme.accent-primary : transparent;
+
+            animate background { duration: 200ms; easing: ease-in-out; }
+
+            Text {
+                text: icon-text;
+                font-size: 14px;
+                color: is-active ? #ffffff : Theme.text-secondary;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+
+                animate color { duration: 200ms; easing: ease-in-out; }
+            }
+        }
+
+        // Label
+        Text {
+            text: label;
+            font-size: 14px;
+            font-weight: is-active ? 600 : 400;
+            color: is-active ? Theme.text-primary : Theme.text-secondary;
+            vertical-alignment: center;
+
+            animate color { duration: 200ms; easing: ease-in-out; }
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    // Hover effect
+    states [
+        hovered when touch.has-hover && !is-active: {
+            background: Theme.bg-card-hover;
+        }
+    ]
+}
+
+// ── Stat Card ───────────────────────────────────────────────────────────────
+component StatCard inherits Rectangle {
+    in property <string> title;
+    in property <string> value;
+    in property <string> subtitle;
+    in property <color> accent: Theme.accent-primary;
+    in property <string> icon-text: "●";
+
+    height: 140px;
+    background: Theme.bg-card;
+    border-radius: Theme.radius-lg;
+    border-width: 1px;
+    border-color: Theme.border-color;
+    clip: true;
+
+    // Accent bar at top
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 3px;
+        background: accent;
+    }
+
+    VerticalLayout {
+        padding: 20px;
+        spacing: 8px;
+
+        HorizontalLayout {
+            alignment: space-between;
+
+            Text {
+                text: title;
+                font-size: 12px;
+                font-weight: 500;
+                color: Theme.text-secondary;
+                letter-spacing: 0.5px;
+            }
+
+            Rectangle {
+                width: 36px;
+                height: 36px;
+                border-radius: 10px;
+                background: accent.with-alpha(0.15);
+
+                Text {
+                    text: icon-text;
+                    font-size: 16px;
+                    color: accent;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        Text {
+            text: value;
+            font-size: 28px;
+            font-weight: 700;
+            color: Theme.text-primary;
+        }
+
+        Text {
+            text: subtitle;
+            font-size: 12px;
+            color: Theme.accent-success;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+    }
+
+    animate background { duration: 200ms; easing: ease-in-out; }
+
+    states [
+        hovered when touch.has-hover: {
+            background: Theme.bg-card-hover;
+        }
+    ]
+}
+
+// ── Progress Bar ────────────────────────────────────────────────────────────
+component ProgressBar inherits Rectangle {
+    in property <float> progress: 0.5;
+    in property <color> bar-color: Theme.accent-primary;
+
+    height: 6px;
+    background: Theme.bg-input;
+    border-radius: 3px;
+    clip: true;
+
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width * progress;
+        height: 100%;
+        background: bar-color;
+        border-radius: 3px;
+
+        animate width { duration: 800ms; easing: ease-out; }
+    }
+}
+
+// ── Activity Item ───────────────────────────────────────────────────────────
+component ActivityItem inherits Rectangle {
+    in property <string> title;
+    in property <string> description;
+    in property <string> time;
+    in property <color> dot-color: Theme.accent-primary;
+
+    height: 68px;
+    background: transparent;
+    border-radius: Theme.radius-sm;
+
+    animate background { duration: 150ms; }
+
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 12px;
+
+        // Dot indicator
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 10px;
+                height: 10px;
+                border-radius: 5px;
+                background: dot-color;
+            }
+        }
+
+        // Content
+        VerticalLayout {
+            spacing: 4px;
+            alignment: center;
+
+            Text {
+                text: title;
+                font-size: 13px;
+                font-weight: 500;
+                color: Theme.text-primary;
+            }
+
+            Text {
+                text: description;
+                font-size: 12px;
+                color: Theme.text-secondary;
+            }
+        }
+
+        // Spacer
+        Rectangle {}
+
+        // Time
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: time;
+                font-size: 11px;
+                color: Theme.text-muted;
+            }
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+    }
+
+    states [
+        hovered when touch.has-hover: {
+            background: Theme.bg-card-hover;
+        }
+    ]
+}
+
+// ── Bar Chart Bar ───────────────────────────────────────────────────────────
+component ChartBar inherits Rectangle {
+    in property <float> value: 0.5;
+    in property <string> label;
+    in property <color> bar-color: Theme.accent-primary;
+
+    width: 40px;
+
+    VerticalLayout {
+        spacing: 8px;
+        alignment: end;
+
+        Rectangle {
+            height: 180px * value;
+            background: bar-color;
+            border-radius: 6px;
+
+            animate height { duration: 600ms; easing: ease-out; }
+
+            touch := TouchArea {
+                mouse-cursor: pointer;
+            }
+
+            animate background { duration: 200ms; }
+
+            states [
+                hovered when touch.has-hover: {
+                    background: bar-color.brighter(20%);
+                }
+            ]
+        }
+
+        Text {
+            text: label;
+            font-size: 11px;
+            color: Theme.text-muted;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+// ── Toggle Switch ───────────────────────────────────────────────────────────
+component ToggleSwitch inherits Rectangle {
+    in-out property <bool> checked: false;
+    in property <string> label;
+
+    height: 40px;
+
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+
+        // Track
+        Rectangle {
+            width: 48px;
+            height: 26px;
+            border-radius: 13px;
+            background: checked ? Theme.accent-primary : Theme.bg-input;
+            border-width: 1px;
+            border-color: checked ? Theme.accent-primary : Theme.border-color;
+
+            animate background { duration: 200ms; easing: ease-in-out; }
+            animate border-color { duration: 200ms; easing: ease-in-out; }
+
+            // Knob
+            Rectangle {
+                x: checked ? parent.width - self.width - 3px : 3px;
+                y: 3px;
+                width: 20px;
+                height: 20px;
+                border-radius: 10px;
+                background: #ffffff;
+
+                animate x { duration: 200ms; easing: ease-in-out; }
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    checked = !checked;
+                }
+            }
+        }
+
+        // Label
+        Text {
+            text: label;
+            font-size: 14px;
+            color: Theme.text-primary;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// ── Settings Row ────────────────────────────────────────────────────────────
+component SettingsRow inherits Rectangle {
+    in property <string> title;
+    in property <string> description;
+    in-out property <bool> enabled: false;
+
+    height: 72px;
+    background: Theme.bg-card;
+    border-radius: Theme.radius-md;
+    border-width: 1px;
+    border-color: Theme.border-color;
+
+    HorizontalLayout {
+        padding: 20px;
+        spacing: 16px;
+
+        VerticalLayout {
+            spacing: 4px;
+            alignment: center;
+
+            Text {
+                text: title;
+                font-size: 14px;
+                font-weight: 500;
+                color: Theme.text-primary;
+            }
+
+            Text {
+                text: description;
+                font-size: 12px;
+                color: Theme.text-secondary;
+            }
+        }
+
+        Rectangle {}
+
+        VerticalLayout {
+            alignment: center;
+            ToggleSwitch {
+                checked <=> enabled;
+            }
+        }
+    }
+}
+
+// ── Project Row ─────────────────────────────────────────────────────────────
+component ProjectRow inherits Rectangle {
+    in property <string> name;
+    in property <string> status;
+    in property <float> progress;
+    in property <color> status-color: Theme.accent-success;
+
+    height: 64px;
+    background: transparent;
+    border-radius: Theme.radius-sm;
+
+    animate background { duration: 150ms; }
+
+    HorizontalLayout {
+        padding: 16px;
+        spacing: 16px;
+
+        // Project icon
+        Rectangle {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: status-color.with-alpha(0.15);
+
+            Text {
+                text: "◆";
+                font-size: 14px;
+                color: status-color;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        // Name
+        VerticalLayout {
+            spacing: 4px;
+            alignment: center;
+
+            Text {
+                text: name;
+                font-size: 13px;
+                font-weight: 500;
+                color: Theme.text-primary;
+            }
+
+            ProgressBar {
+                progress: progress;
+                bar-color: status-color;
+                width: 120px;
+            }
+        }
+
+        Rectangle {}
+
+        // Status badge
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 24px;
+                width: 80px;
+                border-radius: 12px;
+                background: status-color.with-alpha(0.15);
+
+                Text {
+                    text: status;
+                    font-size: 11px;
+                    font-weight: 600;
+                    color: status-color;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+    }
+
+    states [
+        hovered when touch.has-hover: {
+            background: Theme.bg-card-hover;
+        }
+    ]
+}
+
+// ── Action Button ───────────────────────────────────────────────────────────
+component ActionButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> is-primary: false;
+
+    callback clicked();
+
+    height: 40px;
+    width: 120px;
+    border-radius: Theme.radius-sm;
+    background: is-primary ? Theme.accent-primary : Theme.bg-card;
+    border-width: is-primary ? 0 : 1px;
+    border-color: Theme.border-color;
+
+    animate background { duration: 150ms; easing: ease-in-out; }
+
+    Text {
+        text: label;
+        font-size: 13px;
+        font-weight: 600;
+        color: is-primary ? #ffffff : Theme.text-primary;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    states [
+        pressed when touch.pressed: {
+            background: is-primary ? Theme.accent-primary.darker(10%) : Theme.bg-input;
+        }
+        hovered when touch.has-hover: {
+            background: is-primary ? Theme.accent-secondary : Theme.bg-card-hover;
+        }
+    ]
+}
+
+// ── Search Bar ──────────────────────────────────────────────────────────────
+component SearchBar inherits Rectangle {
+    height: 44px;
+    background: Theme.bg-card;
+    border-radius: Theme.radius-md;
+    border-width: 1px;
+    border-color: Theme.border-color;
+
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 8px;
+
+        Text {
+            text: "⌕";
+            font-size: 16px;
+            color: Theme.text-muted;
+            vertical-alignment: center;
+            width: 24px;
+        }
+
+        input := TextInput {
+            font-size: 14px;
+            color: Theme.text-primary;
+            vertical-alignment: center;
+            // placeholder text via overlay
+            
+        }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            input.focus();
+        }
+    }
+
+    animate border-color { duration: 150ms; }
+
+    states [
+        focused when input.has-focus: {
+            border-color: Theme.accent-primary;
+        }
+    ]
+}
+
+// ── Dashboard Page ──────────────────────────────────────────────────────────
+component DashboardPage inherits VerticalLayout {
+    padding: Theme.spacing-xl;
+    spacing: Theme.spacing-lg;
+
+    // Header
+    HorizontalLayout {
+        spacing: Theme.spacing-md;
+        alignment: space-between;
+
+        VerticalLayout {
+            spacing: 4px;
+            Text {
+                text: "Dashboard";
+                font-size: 26px;
+                font-weight: 700;
+                color: Theme.text-primary;
+            }
+            Text {
+                text: "Welcome back! Here's your overview.";
+                font-size: 14px;
+                color: Theme.text-secondary;
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: end;
+
+            SearchBar {
+                width: 260px;
+            }
+
+            ActionButton {
+                label: "+ New";
+                is-primary: true;
+                width: 90px;
+            }
+        }
+    }
+
+    // Stat Cards Row
+    HorizontalLayout {
+        spacing: Theme.spacing-md;
+
+        StatCard {
+            title: "TOTAL REVENUE";
+            value: "$48,352";
+            subtitle: "↑ 12.5% from last month";
+            accent: Theme.accent-primary;
+            icon-text: "$";
+        }
+
+        StatCard {
+            title: "ACTIVE USERS";
+            value: "2,841";
+            subtitle: "↑ 8.3% from last week";
+            accent: Theme.accent-success;
+            icon-text: "◉";
+        }
+
+        StatCard {
+            title: "CONVERSION";
+            value: "3.24%";
+            subtitle: "↑ 1.2% improvement";
+            accent: Theme.accent-warning;
+            icon-text: "▲";
+        }
+
+        StatCard {
+            title: "TASKS DONE";
+            value: "164";
+            subtitle: "↑ 24 completed today";
+            accent: Theme.accent-info;
+            icon-text: "✓";
+        }
+    }
+
+    // Middle Section: Chart + Activity
+    HorizontalLayout {
+        spacing: Theme.spacing-md;
+
+        // Chart Area
+        Rectangle {
+            background: Theme.bg-card;
+            border-radius: Theme.radius-lg;
+            border-width: 1px;
+            border-color: Theme.border-color;
+            horizontal-stretch: 2;
+
+            VerticalLayout {
+                padding: 24px;
+                spacing: 20px;
+
+                HorizontalLayout {
+                    alignment: space-between;
+
+                    Text {
+                        text: "Weekly Overview";
+                        font-size: 16px;
+                        font-weight: 600;
+                        color: Theme.text-primary;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+
+                        ActionButton {
+                            label: "Week";
+                            is-primary: true;
+                            width: 70px;
+                            height: 32px;
+                        }
+
+                        ActionButton {
+                            label: "Month";
+                            width: 70px;
+                            height: 32px;
+                        }
+                    }
+                }
+
+                // Bar Chart
+                HorizontalLayout {
+                    spacing: 16px;
+                    alignment: center;
+
+                    ChartBar { value: 0.6; label: "Mon"; bar-color: Theme.accent-primary; }
+                    ChartBar { value: 0.85; label: "Tue"; bar-color: Theme.accent-primary; }
+                    ChartBar { value: 0.45; label: "Wed"; bar-color: Theme.accent-primary; }
+                    ChartBar { value: 0.92; label: "Thu"; bar-color: Theme.accent-secondary; }
+                    ChartBar { value: 0.7; label: "Fri"; bar-color: Theme.accent-primary; }
+                    ChartBar { value: 0.55; label: "Sat"; bar-color: Theme.accent-primary; }
+                    ChartBar { value: 0.35; label: "Sun"; bar-color: Theme.accent-primary; }
+                }
+            }
+        }
+
+        // Activity Feed
+        Rectangle {
+            background: Theme.bg-card;
+            border-radius: Theme.radius-lg;
+            border-width: 1px;
+            border-color: Theme.border-color;
+            horizontal-stretch: 1;
+
+            VerticalLayout {
+                padding: 24px;
+                spacing: 12px;
+
+                Text {
+                    text: "Recent Activity";
+                    font-size: 16px;
+                    font-weight: 600;
+                    color: Theme.text-primary;
+                }
+
+                ActivityItem {
+                    title: "New deployment";
+                    description: "Production v2.4.1 deployed";
+                    time: "2m ago";
+                    dot-color: Theme.accent-success;
+                }
+
+                ActivityItem {
+                    title: "Build completed";
+                    description: "CI pipeline #1847 passed";
+                    time: "15m ago";
+                    dot-color: Theme.accent-info;
+                }
+
+                ActivityItem {
+                    title: "Code review";
+                    description: "PR #342 approved by team";
+                    time: "1h ago";
+                    dot-color: Theme.accent-warning;
+                }
+
+                ActivityItem {
+                    title: "Issue resolved";
+                    description: "Bug fix merged to main";
+                    time: "3h ago";
+                    dot-color: Theme.accent-primary;
+                }
+
+                ActivityItem {
+                    title: "Alert triggered";
+                    description: "High CPU usage detected";
+                    time: "5h ago";
+                    dot-color: Theme.accent-danger;
+                }
+            }
+        }
+    }
+
+    // Bottom: Projects
+    Rectangle {
+        background: Theme.bg-card;
+        border-radius: Theme.radius-lg;
+        border-width: 1px;
+        border-color: Theme.border-color;
+        height: 320px;
+
+        VerticalLayout {
+            padding: 24px;
+            spacing: 12px;
+
+            HorizontalLayout {
+                alignment: space-between;
+
+                Text {
+                    text: "Active Projects";
+                    font-size: 16px;
+                    font-weight: 600;
+                    color: Theme.text-primary;
+                }
+
+                ActionButton {
+                    label: "View All";
+                    width: 90px;
+                    height: 32px;
+                }
+            }
+
+            ProjectRow {
+                name: "Frontend Redesign";
+                status: "Active";
+                progress: 0.75;
+                status-color: Theme.accent-success;
+            }
+
+            ProjectRow {
+                name: "API Gateway v3";
+                status: "Review";
+                progress: 0.92;
+                status-color: Theme.accent-warning;
+            }
+
+            ProjectRow {
+                name: "Mobile App";
+                status: "Active";
+                progress: 0.45;
+                status-color: Theme.accent-info;
+            }
+
+            ProjectRow {
+                name: "Database Migration";
+                status: "Pending";
+                progress: 0.15;
+                status-color: Theme.accent-secondary;
+            }
+        }
+    }
+}
+
+// ── Analytics Page ──────────────────────────────────────────────────────────
+component AnalyticsPage inherits VerticalLayout {
+    padding: Theme.spacing-xl;
+    spacing: Theme.spacing-lg;
+
+    // Header
+    VerticalLayout {
+        spacing: 4px;
+        Text {
+            text: "Analytics";
+            font-size: 26px;
+            font-weight: 700;
+            color: Theme.text-primary;
+        }
+        Text {
+            text: "Performance metrics and insights";
+            font-size: 14px;
+            color: Theme.text-secondary;
+        }
+    }
+
+    // KPI Cards
+    HorizontalLayout {
+        spacing: Theme.spacing-md;
+
+        StatCard {
+            title: "PAGE VIEWS";
+            value: "124.5K";
+            subtitle: "↑ 18% vs last period";
+            accent: Theme.accent-info;
+            icon-text: "◎";
+        }
+
+        StatCard {
+            title: "BOUNCE RATE";
+            value: "28.4%";
+            subtitle: "↓ 5.2% improvement";
+            accent: Theme.accent-success;
+            icon-text: "↕";
+        }
+
+        StatCard {
+            title: "AVG SESSION";
+            value: "4m 32s";
+            subtitle: "↑ 12s increase";
+            accent: Theme.accent-warning;
+            icon-text: "◷";
+        }
+
+        StatCard {
+            title: "GOAL RATE";
+            value: "67.8%";
+            subtitle: "↑ 3.4% growth";
+            accent: Theme.accent-primary;
+            icon-text: "★";
+        }
+    }
+
+    // Charts Section
+    HorizontalLayout {
+        spacing: Theme.spacing-md;
+
+        // Revenue chart
+        Rectangle {
+            background: Theme.bg-card;
+            border-radius: Theme.radius-lg;
+            border-width: 1px;
+            border-color: Theme.border-color;
+            horizontal-stretch: 1;
+
+            VerticalLayout {
+                padding: 24px;
+                spacing: 20px;
+
+                Text {
+                    text: "Revenue by Channel";
+                    font-size: 16px;
+                    font-weight: 600;
+                    color: Theme.text-primary;
+                }
+
+                HorizontalLayout {
+                    spacing: 12px;
+                    alignment: center;
+
+                    ChartBar { value: 0.9; label: "Direct"; bar-color: Theme.accent-primary; }
+                    ChartBar { value: 0.7; label: "Social"; bar-color: Theme.accent-secondary; }
+                    ChartBar { value: 0.55; label: "Email"; bar-color: Theme.accent-info; }
+                    ChartBar { value: 0.4; label: "Referral"; bar-color: Theme.accent-success; }
+                    ChartBar { value: 0.3; label: "Organic"; bar-color: Theme.accent-warning; }
+                    ChartBar { value: 0.15; label: "Paid"; bar-color: Theme.accent-danger; }
+                }
+            }
+        }
+
+        // Performance Metrics
+        Rectangle {
+            background: Theme.bg-card;
+            border-radius: Theme.radius-lg;
+            border-width: 1px;
+            border-color: Theme.border-color;
+            horizontal-stretch: 1;
+
+            VerticalLayout {
+                padding: 24px;
+                spacing: 16px;
+
+                Text {
+                    text: "Performance Metrics";
+                    font-size: 16px;
+                    font-weight: 600;
+                    color: Theme.text-primary;
+                }
+
+                // Metric rows with progress
+                VerticalLayout {
+                    spacing: 16px;
+
+                    VerticalLayout {
+                        spacing: 6px;
+                        HorizontalLayout {
+                            Text { text: "Server Uptime"; font-size: 13px; color: Theme.text-primary; }
+                            Rectangle {}
+                            Text { text: "99.9%"; font-size: 13px; font-weight: 600; color: Theme.accent-success; }
+                        }
+                        ProgressBar { progress: 0.999; bar-color: Theme.accent-success; }
+                    }
+
+                    VerticalLayout {
+                        spacing: 6px;
+                        HorizontalLayout {
+                            Text { text: "CPU Usage"; font-size: 13px; color: Theme.text-primary; }
+                            Rectangle {}
+                            Text { text: "67%"; font-size: 13px; font-weight: 600; color: Theme.accent-warning; }
+                        }
+                        ProgressBar { progress: 0.67; bar-color: Theme.accent-warning; }
+                    }
+
+                    VerticalLayout {
+                        spacing: 6px;
+                        HorizontalLayout {
+                            Text { text: "Memory"; font-size: 13px; color: Theme.text-primary; }
+                            Rectangle {}
+                            Text { text: "42%"; font-size: 13px; font-weight: 600; color: Theme.accent-info; }
+                        }
+                        ProgressBar { progress: 0.42; bar-color: Theme.accent-info; }
+                    }
+
+                    VerticalLayout {
+                        spacing: 6px;
+                        HorizontalLayout {
+                            Text { text: "Disk I/O"; font-size: 13px; color: Theme.text-primary; }
+                            Rectangle {}
+                            Text { text: "23%"; font-size: 13px; font-weight: 600; color: Theme.accent-primary; }
+                        }
+                        ProgressBar { progress: 0.23; bar-color: Theme.accent-primary; }
+                    }
+
+                    VerticalLayout {
+                        spacing: 6px;
+                        HorizontalLayout {
+                            Text { text: "Network"; font-size: 13px; color: Theme.text-primary; }
+                            Rectangle {}
+                            Text { text: "58%"; font-size: 13px; font-weight: 600; color: Theme.accent-secondary; }
+                        }
+                        ProgressBar { progress: 0.58; bar-color: Theme.accent-secondary; }
+                    }
+                }
+            }
+        }
+    }
+
+    // Traffic Sources
+    Rectangle {
+        background: Theme.bg-card;
+        border-radius: Theme.radius-lg;
+        border-width: 1px;
+        border-color: Theme.border-color;
+
+        VerticalLayout {
+            padding: 24px;
+            spacing: 16px;
+
+            Text {
+                text: "Traffic Sources";
+                font-size: 16px;
+                font-weight: 600;
+                color: Theme.text-primary;
+            }
+
+            HorizontalLayout {
+                spacing: Theme.spacing-md;
+
+                // Source bars
+                VerticalLayout {
+                    spacing: 12px;
+                    horizontal-stretch: 1;
+
+                    VerticalLayout {
+                        spacing: 6px;
+                        HorizontalLayout {
+                            Text { text: "Google Search"; font-size: 13px; color: Theme.text-primary; }
+                            Rectangle {}
+                            Text { text: "45,231"; font-size: 13px; font-weight: 500; color: Theme.text-secondary; }
+                        }
+                        ProgressBar { progress: 0.82; bar-color: Theme.accent-primary; }
+                    }
+
+                    VerticalLayout {
+                        spacing: 6px;
+                        HorizontalLayout {
+                            Text { text: "Direct Traffic"; font-size: 13px; color: Theme.text-primary; }
+                            Rectangle {}
+                            Text { text: "28,104"; font-size: 13px; font-weight: 500; color: Theme.text-secondary; }
+                        }
+                        ProgressBar { progress: 0.51; bar-color: Theme.accent-success; }
+                    }
+
+                    VerticalLayout {
+                        spacing: 6px;
+                        HorizontalLayout {
+                            Text { text: "Social Media"; font-size: 13px; color: Theme.text-primary; }
+                            Rectangle {}
+                            Text { text: "18,742"; font-size: 13px; font-weight: 500; color: Theme.text-secondary; }
+                        }
+                        ProgressBar { progress: 0.34; bar-color: Theme.accent-info; }
+                    }
+
+                    VerticalLayout {
+                        spacing: 6px;
+                        HorizontalLayout {
+                            Text { text: "Email Campaigns"; font-size: 13px; color: Theme.text-primary; }
+                            Rectangle {}
+                            Text { text: "12,390"; font-size: 13px; font-weight: 500; color: Theme.text-secondary; }
+                        }
+                        ProgressBar { progress: 0.22; bar-color: Theme.accent-warning; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ── Settings Page ───────────────────────────────────────────────────────────
+component SettingsPage inherits VerticalLayout {
+    padding: Theme.spacing-xl;
+    spacing: Theme.spacing-lg;
+
+    // Header
+    VerticalLayout {
+        spacing: 4px;
+        Text {
+            text: "Settings";
+            font-size: 26px;
+            font-weight: 700;
+            color: Theme.text-primary;
+        }
+        Text {
+            text: "Manage your preferences and configuration";
+            font-size: 14px;
+            color: Theme.text-secondary;
+        }
+    }
+
+    // Profile Section
+    Rectangle {
+        background: Theme.bg-card;
+        border-radius: Theme.radius-lg;
+        border-width: 1px;
+        border-color: Theme.border-color;
+        height: 100px;
+
+        HorizontalLayout {
+            padding: 24px;
+            spacing: 20px;
+
+            // Avatar
+            Rectangle {
+                width: 56px;
+                height: 56px;
+                border-radius: 28px;
+                background: Theme.accent-primary;
+
+                Text {
+                    text: "DV";
+                    font-size: 20px;
+                    font-weight: 700;
+                    color: #ffffff;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            VerticalLayout {
+                spacing: 4px;
+                alignment: center;
+
+                Text {
+                    text: "Daniel Vitor";
+                    font-size: 18px;
+                    font-weight: 600;
+                    color: Theme.text-primary;
+                }
+
+                Text {
+                    text: "Admin • Premium Plan";
+                    font-size: 13px;
+                    color: Theme.text-secondary;
+                }
+            }
+
+            Rectangle {}
+
+            VerticalLayout {
+                alignment: center;
+                ActionButton {
+                    label: "Edit Profile";
+                    width: 110px;
+                    height: 36px;
+                }
+            }
+        }
+    }
+
+    // Appearance
+    VerticalLayout {
+        spacing: 12px;
+
+        Text {
+            text: "APPEARANCE";
+            font-size: 12px;
+            font-weight: 600;
+            color: Theme.text-muted;
+            letter-spacing: 1px;
+        }
+
+        SettingsRow {
+            title: "Dark Mode";
+            description: "Use dark theme across the application";
+            enabled: true;
+        }
+
+        SettingsRow {
+            title: "Reduce Animations";
+            description: "Minimize motion effects for accessibility";
+            enabled: false;
+        }
+
+        SettingsRow {
+            title: "Compact View";
+            description: "Show more content with less spacing";
+            enabled: false;
+        }
+    }
+
+    // Notifications
+    VerticalLayout {
+        spacing: 12px;
+
+        Text {
+            text: "NOTIFICATIONS";
+            font-size: 12px;
+            font-weight: 600;
+            color: Theme.text-muted;
+            letter-spacing: 1px;
+        }
+
+        SettingsRow {
+            title: "Push Notifications";
+            description: "Receive notifications on your desktop";
+            enabled: true;
+        }
+
+        SettingsRow {
+            title: "Email Alerts";
+            description: "Get important alerts via email";
+            enabled: true;
+        }
+
+        SettingsRow {
+            title: "Sound Effects";
+            description: "Play sounds for notifications";
+            enabled: false;
+        }
+    }
+
+    // Security
+    VerticalLayout {
+        spacing: 12px;
+
+        Text {
+            text: "SECURITY";
+            font-size: 12px;
+            font-weight: 600;
+            color: Theme.text-muted;
+            letter-spacing: 1px;
+        }
+
+        SettingsRow {
+            title: "Two-Factor Authentication";
+            description: "Add an extra layer of security";
+            enabled: true;
+        }
+
+        SettingsRow {
+            title: "Session Timeout";
+            description: "Auto-logout after 30 minutes of inactivity";
+            enabled: false;
+        }
+    }
+}
+
+// ── Messages Page ───────────────────────────────────────────────────────────
+component MessagesPage inherits VerticalLayout {
+    padding: Theme.spacing-xl;
+    spacing: Theme.spacing-lg;
+
+    // Header
+    HorizontalLayout {
+        alignment: space-between;
+
+        VerticalLayout {
+            spacing: 4px;
+            Text {
+                text: "Messages";
+                font-size: 26px;
+                font-weight: 700;
+                color: Theme.text-primary;
+            }
+            Text {
+                text: "Your conversations and team chat";
+                font-size: 14px;
+                color: Theme.text-secondary;
+            }
+        }
+
+        ActionButton {
+            label: "+ Compose";
+            is-primary: true;
+            width: 120px;
+        }
+    }
+
+    // Messages list
+    Rectangle {
+        background: Theme.bg-card;
+        border-radius: Theme.radius-lg;
+        border-width: 1px;
+        border-color: Theme.border-color;
+
+        VerticalLayout {
+            padding: 8px;
+
+            ActivityItem {
+                title: "Alice Chen";
+                description: "Hey! The new design looks amazing 🎨";
+                time: "Just now";
+                dot-color: Theme.accent-success;
+            }
+
+            Rectangle { height: 1px; background: Theme.border-color; }
+
+            ActivityItem {
+                title: "Bob Martinez";
+                description: "Can you review the API changes?";
+                time: "5m ago";
+                dot-color: Theme.accent-info;
+            }
+
+            Rectangle { height: 1px; background: Theme.border-color; }
+
+            ActivityItem {
+                title: "Carol Taylor";
+                description: "Sprint planning meeting at 3pm";
+                time: "30m ago";
+                dot-color: Theme.accent-warning;
+            }
+
+            Rectangle { height: 1px; background: Theme.border-color; }
+
+            ActivityItem {
+                title: "David Kim";
+                description: "Deployed hotfix for the login issue";
+                time: "1h ago";
+                dot-color: Theme.accent-primary;
+            }
+
+            Rectangle { height: 1px; background: Theme.border-color; }
+
+            ActivityItem {
+                title: "Eve Johnson";
+                description: "New feature request from customer";
+                time: "2h ago";
+                dot-color: Theme.accent-secondary;
+            }
+
+            Rectangle { height: 1px; background: Theme.border-color; }
+
+            ActivityItem {
+                title: "Frank Lee";
+                description: "Database optimization complete ✅";
+                time: "3h ago";
+                dot-color: Theme.accent-success;
+            }
+
+            Rectangle { height: 1px; background: Theme.border-color; }
+
+            ActivityItem {
+                title: "Grace Wang";
+                description: "Updated the documentation for v3.0";
+                time: "5h ago";
+                dot-color: Theme.accent-info;
+            }
+        }
+    }
+}
+
+// ── Main Application Window ─────────────────────────────────────────────────
+export component AppWindow inherits Window {
+    title: "Modern Desktop UI";
+    width: 1280px;
+    height: 800px;
+    background: Theme.bg-primary;
+
+    HorizontalLayout {
+        // ── Sidebar ─────────────────────────────────────────────────────
+        Rectangle {
+            width: 240px;
+            background: Theme.bg-sidebar;
+            border-width: 1px;
+            border-color: Theme.border-color;
+
+            VerticalLayout {
+                padding: 20px;
+                spacing: 4px;
+
+                // Logo / Brand
+                HorizontalLayout {
+                    padding-bottom: 24px;
+                    spacing: 12px;
+                    alignment: start;
+
+                    Rectangle {
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 12px;
+                        background: Theme.accent-primary;
+
+                        Text {
+                            text: "◈";
+                            font-size: 20px;
+                            color: #ffffff;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        Text {
+                            text: "ModernUI";
+                            font-size: 17px;
+                            font-weight: 700;
+                            color: Theme.text-primary;
+                        }
+                        Text {
+                            text: "v1.0.0";
+                            font-size: 11px;
+                            color: Theme.text-muted;
+                        }
+                    }
+                }
+
+                // Section label
+                Text {
+                    text: "MAIN MENU";
+                    font-size: 11px;
+                    font-weight: 600;
+                    color: Theme.text-muted;
+                    letter-spacing: 1px;
+                }
+
+                Rectangle { height: 8px; }
+
+                SidebarItem {
+                    label: "Dashboard";
+                    icon-text: "⊞";
+                    is-active: Navigation.active-page == 0;
+                    clicked => { Navigation.active-page = 0; }
+                }
+
+                SidebarItem {
+                    label: "Analytics";
+                    icon-text: "◔";
+                    is-active: Navigation.active-page == 1;
+                    clicked => { Navigation.active-page = 1; }
+                }
+
+                SidebarItem {
+                    label: "Messages";
+                    icon-text: "✉";
+                    is-active: Navigation.active-page == 2;
+                    clicked => { Navigation.active-page = 2; }
+                }
+
+                SidebarItem {
+                    label: "Settings";
+                    icon-text: "⚙";
+                    is-active: Navigation.active-page == 3;
+                    clicked => { Navigation.active-page = 3; }
+                }
+
+                Rectangle { height: 16px; }
+
+                Text {
+                    text: "PROJECTS";
+                    font-size: 11px;
+                    font-weight: 600;
+                    color: Theme.text-muted;
+                    letter-spacing: 1px;
+                }
+
+                Rectangle { height: 8px; }
+
+                SidebarItem {
+                    label: "Frontend App";
+                    icon-text: "◆";
+                    is-active: false;
+                }
+
+                SidebarItem {
+                    label: "Backend API";
+                    icon-text: "◆";
+                    is-active: false;
+                }
+
+                SidebarItem {
+                    label: "Mobile App";
+                    icon-text: "◆";
+                    is-active: false;
+                }
+
+                // Spacer
+                Rectangle {}
+
+                // User profile at bottom
+                Rectangle {
+                    height: 56px;
+                    background: Theme.bg-card;
+                    border-radius: Theme.radius-md;
+
+                    HorizontalLayout {
+                        padding: 10px;
+                        spacing: 10px;
+
+                        Rectangle {
+                            width: 36px;
+                            height: 36px;
+                            border-radius: 18px;
+                            background: Theme.accent-primary;
+
+                            Text {
+                                text: "DV";
+                                font-size: 13px;
+                                font-weight: 700;
+                                color: #ffffff;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: 2px;
+                            alignment: center;
+
+                            Text {
+                                text: "Daniel Vitor";
+                                font-size: 13px;
+                                font-weight: 500;
+                                color: Theme.text-primary;
+                            }
+
+                            Text {
+                                text: "Online";
+                                font-size: 11px;
+                                color: Theme.accent-success;
+                            }
+                        }
+                    }
+
+                    TouchArea {
+                        mouse-cursor: pointer;
+                    }
+                }
+            }
+        }
+
+        // ── Main Content Area ───────────────────────────────────────────
+        Rectangle {
+            background: Theme.bg-primary;
+
+            // Page visibility
+            if Navigation.active-page == 0: DashboardPage {}
+            if Navigation.active-page == 1: AnalyticsPage {}
+            if Navigation.active-page == 2: MessagesPage {}
+            if Navigation.active-page == 3: SettingsPage {}
+        }
+    }
+}
