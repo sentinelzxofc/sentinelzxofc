@@ -1,0 +1,12 @@
+[package]
+name = "modern-desktop-ui"
+version = "0.1.0"
+edition = "2021"
+description = "A modern desktop UI application built with Rust and Slint"
+license = "MIT"
+
+[dependencies]
+slint = "1.15.1"
+
+[build-dependencies]
+slint-build = "1.15.1"
